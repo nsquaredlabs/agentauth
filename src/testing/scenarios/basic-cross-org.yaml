@@ -1,0 +1,48 @@
+name: basic-cross-org
+description: >
+  Agent A from org1, Agent B from org2. Org1 issues a token to Agent A
+  with [inventory.read, inventory.write]. A delegates to B with [inventory.read].
+  B verifies successfully. B tries inventory.write and fails with INSUFFICIENT_SCOPE.
+
+setup:
+  organizations:
+    - id: "org://org1"
+      name: "Organization 1"
+    - id: "org://org2"
+      name: "Organization 2"
+  agents:
+    - id: "agent://org1/agent-a"
+      org: "org://org1"
+      capabilities: ["inventory.read", "inventory.write"]
+    - id: "agent://org2/agent-b"
+      org: "org://org2"
+      capabilities: ["inventory.read"]
+
+steps:
+  - action: issue_token
+    issuer: "agent://org1/agent-a"
+    subject: "agent://org1/agent-a"
+    scopes: ["inventory.read", "inventory.write"]
+    token_var: "token_a"
+    expect: success
+
+  - action: delegate_token
+    source_token: "token_a"
+    delegate: "agent://org2/agent-b"
+    scopes: ["inventory.read"]
+    token_var: "token_b"
+    expect: success
+
+  - action: verify_token
+    token: "token_b"
+    required_scope: "inventory.read"
+    expect:
+      valid: true
+      delegationDepth: 1
+
+  - action: verify_token
+    token: "token_b"
+    required_scope: "inventory.write"
+    expect:
+      valid: false
+      error: "INSUFFICIENT_SCOPE"

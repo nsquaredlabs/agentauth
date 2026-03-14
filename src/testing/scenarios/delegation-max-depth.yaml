@@ -1,0 +1,79 @@
+name: delegation-max-depth
+description: >
+  Delegation chain at exactly max depth (5 links). Should succeed.
+  Agent A issues to itself, then delegates A->B->C->D->E->F.
+  That's 5 delegation links in the chain, which equals the maxChainDepth of 5.
+
+setup:
+  organizations:
+    - id: "org://acme"
+      name: "Acme Corp"
+  agents:
+    - id: "agent://acme/agent-a"
+      org: "org://acme"
+      capabilities: ["inventory.read"]
+    - id: "agent://acme/agent-b"
+      org: "org://acme"
+      capabilities: ["inventory.read"]
+    - id: "agent://acme/agent-c"
+      org: "org://acme"
+      capabilities: ["inventory.read"]
+    - id: "agent://acme/agent-d"
+      org: "org://acme"
+      capabilities: ["inventory.read"]
+    - id: "agent://acme/agent-e"
+      org: "org://acme"
+      capabilities: ["inventory.read"]
+    - id: "agent://acme/agent-f"
+      org: "org://acme"
+      capabilities: ["inventory.read"]
+
+steps:
+  - action: issue_token
+    issuer: "agent://acme/agent-a"
+    subject: "agent://acme/agent-a"
+    scopes: ["inventory.read"]
+    token_var: "token_a"
+    expect: success
+
+  - action: delegate_token
+    source_token: "token_a"
+    delegate: "agent://acme/agent-b"
+    scopes: ["inventory.read"]
+    token_var: "token_b"
+    expect: success
+
+  - action: delegate_token
+    source_token: "token_b"
+    delegate: "agent://acme/agent-c"
+    scopes: ["inventory.read"]
+    token_var: "token_c"
+    expect: success
+
+  - action: delegate_token
+    source_token: "token_c"
+    delegate: "agent://acme/agent-d"
+    scopes: ["inventory.read"]
+    token_var: "token_d"
+    expect: success
+
+  - action: delegate_token
+    source_token: "token_d"
+    delegate: "agent://acme/agent-e"
+    scopes: ["inventory.read"]
+    token_var: "token_e"
+    expect: success
+
+  - action: delegate_token
+    source_token: "token_e"
+    delegate: "agent://acme/agent-f"
+    scopes: ["inventory.read"]
+    token_var: "token_f"
+    expect: success
+
+  - action: verify_token
+    token: "token_f"
+    required_scope: "inventory.read"
+    expect:
+      valid: true
+      delegationDepth: 5

@@ -1,0 +1,88 @@
+name: delegation-exceed-depth
+description: >
+  Delegation chain exceeding max depth (6 links, max is 5). Should fail with CHAIN_TOO_DEEP.
+  Agent A issues to itself, then delegates A->B->C->D->E->F->G (6 delegation links).
+
+setup:
+  organizations:
+    - id: "org://acme"
+      name: "Acme Corp"
+  agents:
+    - id: "agent://acme/agent-a"
+      org: "org://acme"
+      capabilities: ["inventory.read"]
+    - id: "agent://acme/agent-b"
+      org: "org://acme"
+      capabilities: ["inventory.read"]
+    - id: "agent://acme/agent-c"
+      org: "org://acme"
+      capabilities: ["inventory.read"]
+    - id: "agent://acme/agent-d"
+      org: "org://acme"
+      capabilities: ["inventory.read"]
+    - id: "agent://acme/agent-e"
+      org: "org://acme"
+      capabilities: ["inventory.read"]
+    - id: "agent://acme/agent-f"
+      org: "org://acme"
+      capabilities: ["inventory.read"]
+    - id: "agent://acme/agent-g"
+      org: "org://acme"
+      capabilities: ["inventory.read"]
+
+steps:
+  - action: issue_token
+    issuer: "agent://acme/agent-a"
+    subject: "agent://acme/agent-a"
+    scopes: ["inventory.read"]
+    token_var: "token_a"
+    expect: success
+
+  - action: delegate_token
+    source_token: "token_a"
+    delegate: "agent://acme/agent-b"
+    scopes: ["inventory.read"]
+    token_var: "token_b"
+    expect: success
+
+  - action: delegate_token
+    source_token: "token_b"
+    delegate: "agent://acme/agent-c"
+    scopes: ["inventory.read"]
+    token_var: "token_c"
+    expect: success
+
+  - action: delegate_token
+    source_token: "token_c"
+    delegate: "agent://acme/agent-d"
+    scopes: ["inventory.read"]
+    token_var: "token_d"
+    expect: success
+
+  - action: delegate_token
+    source_token: "token_d"
+    delegate: "agent://acme/agent-e"
+    scopes: ["inventory.read"]
+    token_var: "token_e"
+    expect: success
+
+  - action: delegate_token
+    source_token: "token_e"
+    delegate: "agent://acme/agent-f"
+    scopes: ["inventory.read"]
+    token_var: "token_f"
+    expect: success
+
+  - action: delegate_token
+    source_token: "token_f"
+    delegate: "agent://acme/agent-g"
+    scopes: ["inventory.read"]
+    token_var: "token_g"
+    expect: success
+
+  - action: verify_token
+    token: "token_g"
+    required_scope: "inventory.read"
+    expect:
+      valid: false
+      error: "CHAIN_TOO_DEEP"

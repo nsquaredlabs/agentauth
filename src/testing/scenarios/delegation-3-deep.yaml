@@ -1,0 +1,50 @@
+name: delegation-3-deep
+description: >
+  Three-level delegation chain: Org issues token to Agent A with
+  [inventory.read, inventory.write, payment.initiate]. A delegates to B with
+  [inventory.read, payment.initiate]. B delegates to C with [inventory.read].
+  C verifies with inventory.read — success.
+
+setup:
+  organizations:
+    - id: "org://acme"
+      name: "Acme Corp"
+  agents:
+    - id: "agent://acme/agent-a"
+      org: "org://acme"
+      capabilities: ["inventory.read", "inventory.write", "payment.initiate"]
+    - id: "agent://acme/agent-b"
+      org: "org://acme"
+      capabilities: ["inventory.read", "payment.initiate"]
+    - id: "agent://acme/agent-c"
+      org: "org://acme"
+      capabilities: ["inventory.read"]
+
+steps:
+  - action: issue_token
+    issuer: "agent://acme/agent-a"
+    subject: "agent://acme/agent-a"
+    scopes: ["inventory.read", "inventory.write", "payment.initiate"]
+    token_var: "token_a"
+    expect: success
+
+  - action: delegate_token
+    source_token: "token_a"
+    delegate: "agent://acme/agent-b"
+    scopes: ["inventory.read", "payment.initiate"]
+    token_var: "token_b"
+    expect: success
+
+  - action: delegate_token
+    source_token: "token_b"
+    delegate: "agent://acme/agent-c"
+    scopes: ["inventory.read"]
+    token_var: "token_c"
+    expect: success
+
+  - action: verify_token
+    token: "token_c"
+    required_scope: "inventory.read"
+    expect:
+      valid: true
+      delegationDepth: 2

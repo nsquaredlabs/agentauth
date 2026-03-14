@@ -1,0 +1,45 @@
+name: basic-same-org
+description: >
+  Agent A and Agent B in the same org. Org issues a token to Agent A with
+  scopes [inventory.read, inventory.write]. Agent A presents the token —
+  verification succeeds. inventory.read scope check succeeds.
+  payment.initiate scope check fails with INSUFFICIENT_SCOPE.
+
+setup:
+  organizations:
+    - id: "org://acme"
+      name: "Acme Corp"
+  agents:
+    - id: "agent://acme/agent-a"
+      org: "org://acme"
+      capabilities: ["inventory.read", "inventory.write"]
+    - id: "agent://acme/agent-b"
+      org: "org://acme"
+      capabilities: ["inventory.read"]
+
+steps:
+  - action: issue_token
+    issuer: "agent://acme/agent-a"
+    subject: "agent://acme/agent-a"
+    scopes: ["inventory.read", "inventory.write"]
+    token_var: "token_a"
+    expect: success
+
+  - action: verify_token
+    token: "token_a"
+    expect:
+      valid: true
+      delegationDepth: 0
+
+  - action: verify_token
+    token: "token_a"
+    required_scope: "inventory.read"
+    expect:
+      valid: true
+
+  - action: verify_token
+    token: "token_a"
+    required_scope: "payment.initiate"
+    expect:
+      valid: false
+      error: "INSUFFICIENT_SCOPE"
